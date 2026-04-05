@@ -1,6 +1,6 @@
 # Минимальный HTTP-контракт API сейвов (dev stub и целевой вынос)
 
-Источник правды по маршрутам в репозитории: [`saveStubPlugin.ts`](../../saveStubPlugin.ts). Целевой деплой — отдельный процесс с теми же путями под префиксом клиента (`VITE_GAME_SAVE_API_BASE`), см. [ADR-0001](../adr/0001-extract-game-save-api.md).
+Источник правды по маршрутам и телам ответов: [`src/server/saveStubApi.ts`](../../src/server/saveStubApi.ts) (в dev подключён через [`saveStubPlugin.ts`](../../saveStubPlugin.ts)). Целевой деплой — отдельный процесс с теми же путями под префиксом клиента (`VITE_GAME_SAVE_API_BASE`), см. [ADR-0001](../adr/0001-extract-game-save-api.md).
 
 ## Формат ошибок
 

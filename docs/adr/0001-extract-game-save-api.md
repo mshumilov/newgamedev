@@ -74,7 +74,7 @@
 
 ## Следующие шаги IC (вне объёма только документации)
 
-1. Вынести разбор маршрутов и вызовы `getGameSaveBackend()` из Vite middleware в отдельную точку входа (например `src/server/saveApiApp.ts` + `node server/saves.ts`), оставив плагин тонкой обёрткой для dev-паритета или переключив dev на прокси к локальному процессу API.
+1. ~~Вынести разбор маршрутов и вызовы `getGameSaveBackend()` из Vite middleware в отдельную точку входа~~ — сделано: [`src/server/saveStubApi.ts`](../../src/server/saveStubApi.ts), плагин [`saveStubPlugin.ts`](../../saveStubPlugin.ts) только монтирует middleware. Следующий подшаг: отдельный процесс `node server/saves.ts`, импортирующий тот же модуль (или общий пакет), чтобы dev мог ходить прокси на локальный API.
 2. Добавить адаптер хранилища под Postgres (тот же интерфейс `GameSaveStorage` / расширение под транзакции), сохранить SQLite для локального режима.
 3. **Dockerfile** + **healthcheck** (`GET /health` без БД или с лёгкой проверкой пула).
 4. Пайплайн деплоя стейджа; секреты через менеджер секретов окружения, не в репозитории.
@@ -85,4 +85,4 @@
 
 - Родительский контекст: серверные сейвы и dev stub в рамках бэклога продукта.
 - Минимальный зафиксированный контракт HTTP (маршруты, health, ручной чеклист): [`docs/api/game-saves-http-contract.md`](../api/game-saves-http-contract.md).
-- Код: [`saveStubPlugin.ts`](../../saveStubPlugin.ts), [`gameSaveDb.ts`](../../gameSaveDb.ts), клиент [`src/persistence/createGamePersistence.ts`](../../src/persistence/createGamePersistence.ts).
+- Код: [`src/server/saveStubApi.ts`](../../src/server/saveStubApi.ts), [`saveStubPlugin.ts`](../../saveStubPlugin.ts), [`gameSaveDb.ts`](../../gameSaveDb.ts), клиент [`src/persistence/createGamePersistence.ts`](../../src/persistence/createGamePersistence.ts).
