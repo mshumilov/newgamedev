@@ -1,5 +1,6 @@
 import type { Phase } from "./gameTypes.js";
-import { t } from "./i18n.js";
+import type { SaveErrorKind } from "./persistence/gamePersistence.js";
+import { saveErrorHint, t } from "./i18n.js";
 import { createGamePersistence } from "./persistence/createGamePersistence.js";
 import { attachGameKeyboard } from "./gameKeyboard.js";
 import {
@@ -76,7 +77,15 @@ export function mountGame(container: HTMLElement): void {
   hud.style.fontSize = "14px";
   hud.style.color = "#334155";
 
-  gameArea.append(canvas, hud);
+  /** Единая точка сообщений о remote-сейве (без HTTP-кодов). */
+  const saveStatus = document.createElement("p");
+  saveStatus.setAttribute("aria-live", "polite");
+  saveStatus.style.margin = "4px 0 0";
+  saveStatus.style.fontSize = "13px";
+  saveStatus.style.color = "#b45309";
+  saveStatus.style.minHeight = "1.25em";
+
+  gameArea.append(canvas, hud, saveStatus);
   wrap.append(startMenuEl.root, gameArea);
   container.append(wrap);
 
@@ -89,6 +98,7 @@ export function mountGame(container: HTMLElement): void {
   let frameCount = 0;
   let loopStarted = false;
   let menuModel: StartMenuModel = initialStartMenuModel();
+  let lastSaveErrorKey: string | null = null;
 
   const applyMenuModel = (next: StartMenuModel): void => {
     menuModel = next;
@@ -104,8 +114,28 @@ export function mountGame(container: HTMLElement): void {
       applyMenuModel(modelAfterLoadError());
     });
 
+  const syncSaveStatus = (kind: SaveErrorKind | null): void => {
+    if (kind === null) {
+      lastSaveErrorKey = null;
+      saveStatus.textContent = "";
+      return;
+    }
+    const text = saveErrorHint(kind);
+    if (lastSaveErrorKey === text) {
+      return;
+    }
+    lastSaveErrorKey = text;
+    saveStatus.textContent = text;
+  };
+
   const persistNow = (): void => {
-    void persistence.save(state);
+    void persistence.save(state).then((result) => {
+      if (result.ok) {
+        syncSaveStatus(null);
+      } else {
+        syncSaveStatus(result.kind);
+      }
+    });
   };
 
   const resetBall = (): void => {
@@ -209,6 +239,12 @@ export function mountGame(container: HTMLElement): void {
   };
 
   window.addEventListener("beforeunload", () => {
+    if (loopStarted) {
+      persistNow();
+    }
+  });
+
+  window.addEventListener("online", () => {
     if (loopStarted) {
       persistNow();
     }

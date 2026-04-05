@@ -1,3 +1,5 @@
+import type { SaveErrorKind } from "./persistence/gamePersistence.js";
+
 /**
  * Локализация UI игры. Сейчас активна только `ru`; структура ключей
  * позволяет позже добавить другие локали без разброса строк по коду.
@@ -27,6 +29,22 @@ const strings = {
     errAppMissing: "Элемент #app не найден",
   },
 } as const;
+
+const saveErrorByKind: Record<SaveErrorKind, string> = {
+  network:
+    "Связь с сервером нестабильна. Сохранение повторится при следующей записи.",
+  auth: "Сессия сохранения устарела. Обновите страницу.",
+  unavailable:
+    "Сервер временно недоступен. Сохранение повторится автоматически.",
+  offline:
+    "Нет сети. Игра продолжается; сохранение на сервер возобновится при появлении связи.",
+  unknown: "Не удалось сохранить на сервер. Повторим попытку позже.",
+};
+
+/** Сообщения об ошибках remote-сейва без сырых кодов HTTP. */
+export function saveErrorHint(kind: SaveErrorKind): string {
+  return saveErrorByKind[kind];
+}
 
 export function t<K extends keyof (typeof strings)["ru"]>(
   key: K,

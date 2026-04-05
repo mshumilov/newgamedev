@@ -3,7 +3,7 @@ import {
   type GameStateSnapshot,
   parseGameStateSnapshot,
 } from "../gameTypes.js";
-import type { GamePersistence } from "./gamePersistence.js";
+import type { GamePersistence, SaveResult } from "./gamePersistence.js";
 
 const STORAGE_KEY = "onboarding-browser-game-save-v1";
 
@@ -32,12 +32,13 @@ export function createLocalGamePersistence(): GamePersistence {
         return null;
       }
     },
-    async save(snapshot: GameStateSnapshot): Promise<void> {
+    async save(snapshot: GameStateSnapshot): Promise<SaveResult> {
       try {
         const payload: PersistedV1 = { v: SCHEMA_VERSION, ...snapshot };
         localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        return { ok: true };
       } catch {
-        /* quota / private mode */
+        return { ok: false, kind: "unknown" };
       }
     },
     async clear(): Promise<void> {
