@@ -109,6 +109,21 @@ export function wrapPersistenceWithDevTiming(
   };
 }
 
+const BUILD_SCOPE = "game.build";
+
+/**
+ * Стартовый контекст сборки (только dev): версия, git, ссылка на ритм релизов в репозитории.
+ * См. `docs/marketing/release-cadence-ru.md`.
+ */
+export function logDevBuildContext(): void {
+  console.debug(`[${BUILD_SCOPE}]`, {
+    scope: BUILD_SCOPE,
+    version: __GAME_BUILD_VERSION__,
+    gitShort: __GAME_BUILD_GIT_SHORT__,
+    cadenceDoc: "docs/marketing/release-cadence-ru.md",
+  });
+}
+
 const FRAME_SAMPLE = 60;
 const FRAME_SCOPE = "game.frame";
 

@@ -1,4 +1,8 @@
-import { createDevFrameLoopProbe } from "./dev/devGameObservability.js";
+import { mountProdBuildStampUi } from "./buildStamp.js";
+import {
+  createDevFrameLoopProbe,
+  logDevBuildContext,
+} from "./dev/devGameObservability.js";
 import type { Phase } from "./gameTypes.js";
 import {
   PersistenceLoadError,
@@ -115,6 +119,12 @@ export function mountGame(container: HTMLElement): void {
   gameArea.append(canvas, hud, saveStatus);
   wrap.append(startMenuEl.root, gameArea);
   container.append(wrap);
+
+  if (import.meta.env.DEV) {
+    logDevBuildContext();
+  } else {
+    mountProdBuildStampUi(container);
+  }
 
   const ctx = canvas.getContext("2d");
   if (!ctx) {
