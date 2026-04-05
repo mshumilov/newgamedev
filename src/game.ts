@@ -2,6 +2,10 @@ import { mountProdBuildStampUi } from "./buildStamp.js";
 import {
   createDevFrameLoopProbe,
   logDevBuildContext,
+  logDevGameMount,
+  logDevMenuAfterLoad,
+  logDevPhaseChange,
+  logDevSessionBegin,
 } from "./dev/devGameObservability.js";
 import type { Phase } from "./gameTypes.js";
 import {
@@ -80,6 +84,7 @@ function initialState(): GameState {
  * Персистентность: `createGamePersistence()` (localStorage или remote stub по env).
  */
 export function mountGame(container: HTMLElement): void {
+  logDevGameMount();
   const persistence = createGamePersistence();
   const devFrameTick = import.meta.env.DEV
     ? createDevFrameLoopProbe()
@@ -148,12 +153,15 @@ export function mountGame(container: HTMLElement): void {
   void persistence
     .load()
     .then((saved) => {
+      logDevMenuAfterLoad({ hit: saved !== null });
       applyMenuModel(modelAfterSaveResolved(saved));
     })
     .catch((e: unknown) => {
       if (e instanceof PersistenceLoadError) {
+        logDevMenuAfterLoad({ hit: false, loadErrorKind: e.kind });
         applyMenuModel(modelAfterLoadError(e.kind));
       } else {
+        logDevMenuAfterLoad({ hit: false, loadErrorKind: "unknown" });
         applyMenuModel(modelAfterLoadError());
       }
     });
@@ -265,8 +273,10 @@ export function mountGame(container: HTMLElement): void {
       resetBall();
       persistNow();
     } else if (state.ballY - BALL_R > H) {
+      const prev = state.phase;
       state.hitStreak = 0;
       state.phase = "over";
+      logDevPhaseChange({ phase: "over", previous: prev });
       syncHud();
       persistNow();
     }
@@ -291,8 +301,10 @@ export function mountGame(container: HTMLElement): void {
   }
 
   const startPlaying = (): void => {
+    const prev = state.phase;
     frameCount = 0;
     state.phase = "playing";
+    logDevPhaseChange({ phase: "playing", previous: prev });
     state.score = 0;
     state.hitStreak = 0;
     state.paddleX = W / 2 - PADDLE_W / 2;
@@ -307,8 +319,12 @@ export function mountGame(container: HTMLElement): void {
     persistNow();
   };
 
-  const beginSession = (snapshot: GameState): void => {
+  const beginSession = (
+    snapshot: GameState,
+    source: "continue" | "new",
+  ): void => {
     frameCount = 0;
+    logDevSessionBegin({ source, phase: snapshot.phase });
     startMenuEl.root.style.display = "none";
     gameArea.style.display = "block";
     applySnapshot(snapshot);
@@ -345,15 +361,18 @@ export function mountGame(container: HTMLElement): void {
     if (!snap) {
       return;
     }
-    beginSession({
-      phase: snap.phase,
-      score: snap.score,
-      hitStreak: snap.hitStreak,
-      paddleX: snap.paddleX,
-      ballX: snap.ballX,
-      ballY: snap.ballY,
-      ballVy: snap.ballVy,
-    });
+    beginSession(
+      {
+        phase: snap.phase,
+        score: snap.score,
+        hitStreak: snap.hitStreak,
+        paddleX: snap.paddleX,
+        ballX: snap.ballX,
+        ballY: snap.ballY,
+        ballVy: snap.ballVy,
+      },
+      "continue",
+    );
   });
 
   startMenuEl.btnNew.addEventListener("click", () => {
@@ -365,7 +384,7 @@ export function mountGame(container: HTMLElement): void {
     }
     void persistence.clear().then(() => {
       applyMenuModel(modelAfterSaveResolved(null));
-      beginSession(initialState());
+      beginSession(initialState(), "new");
     });
   });
 }

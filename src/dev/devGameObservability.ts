@@ -2,7 +2,23 @@ import {
   PersistenceLoadError,
   type GamePersistence,
 } from "../persistence/gamePersistence.js";
-import type { GameStateSnapshot } from "../gameTypes.js";
+import type { GameStateSnapshot, Phase } from "../gameTypes.js";
+
+/**
+ * Минимальный стандарт dev-наблюдаемости (только `import.meta.env.DEV`):
+ *
+ * | Scope | Назначение |
+ * |-------|------------|
+ * | `game.app` | Старт приложения (bootstrap). |
+ * | `game.session` | Монтирование игры, меню после load, вход в сессию, смена фазы. |
+ * | `game.persistence` | load/save/clear и ошибки персистентности. |
+ * | `game.build` | Версия и git из билда. |
+ * | `game.frame` | Периодическая сводка FPS/dt. |
+ *
+ * Формат: `console.debug(\`[scope]\`, { ...структурированное событие })`.
+ */
+const APP_SCOPE = "game.app";
+const SESSION_SCOPE = "game.session";
 
 const SCOPE = "game.persistence";
 
@@ -130,6 +146,69 @@ const FRAME_SCOPE = "game.frame";
 /**
  * Раз в ~секунду (при ~60 FPS) — средний dt кадра и оценка FPS. Только dev.
  */
+export function logDevAppBootstrap(): void {
+  if (!import.meta.env.DEV) {
+    return;
+  }
+  console.debug(`[${APP_SCOPE}]`, {
+    scope: APP_SCOPE,
+    event: "bootstrap",
+    path: typeof location !== "undefined" ? location.pathname + location.search : "",
+  });
+}
+
+export function logDevGameMount(): void {
+  if (!import.meta.env.DEV) {
+    return;
+  }
+  console.debug(`[${SESSION_SCOPE}]`, {
+    scope: SESSION_SCOPE,
+    event: "mount",
+  });
+}
+
+export function logDevMenuAfterLoad(payload: {
+  hit: boolean;
+  loadErrorKind?: string;
+}): void {
+  if (!import.meta.env.DEV) {
+    return;
+  }
+  console.debug(`[${SESSION_SCOPE}]`, {
+    scope: SESSION_SCOPE,
+    event: "menuAfterLoad",
+    ...payload,
+  });
+}
+
+export function logDevSessionBegin(payload: {
+  source: "continue" | "new";
+  phase: Phase;
+}): void {
+  if (!import.meta.env.DEV) {
+    return;
+  }
+  console.debug(`[${SESSION_SCOPE}]`, {
+    scope: SESSION_SCOPE,
+    event: "sessionBegin",
+    ...payload,
+  });
+}
+
+export function logDevPhaseChange(payload: {
+  phase: Phase;
+  previous: Phase;
+}): void {
+  if (!import.meta.env.DEV) {
+    return;
+  }
+  console.debug(`[${SESSION_SCOPE}]`, {
+    scope: SESSION_SCOPE,
+    event: "phase",
+    ...payload,
+  });
+}
+
 export function createDevFrameLoopProbe(): () => void {
   let last = performance.now();
   let accDt = 0;
