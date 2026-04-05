@@ -173,7 +173,8 @@ export function mountGame(container: HTMLElement): void {
 
   const keys = new Set<string>();
 
-  const tick = (): void => {
+  /** Один кадр симуляции без планирования следующего rAF (для dev/E2E). */
+  const simulationTick = (): void => {
     devFrameTick?.();
     if (state.phase === "playing") {
       frameCount += 1;
@@ -184,7 +185,6 @@ export function mountGame(container: HTMLElement): void {
 
     if (state.phase !== "playing") {
       draw();
-      requestAnimationFrame(tick);
       return;
     }
 
@@ -206,6 +206,7 @@ export function mountGame(container: HTMLElement): void {
 
     if (hitPaddle) {
       state.score += 1;
+      syncHud();
       resetBall();
       persistNow();
     } else if (state.ballY - BALL_R > H) {
@@ -215,8 +216,23 @@ export function mountGame(container: HTMLElement): void {
     }
 
     draw();
+  };
+
+  const tick = (): void => {
+    simulationTick();
     requestAnimationFrame(tick);
   };
+
+  if (import.meta.env.DEV) {
+    const w = window as unknown as {
+      __testAdvanceSimulation?: (frames: number) => void;
+    };
+    w.__testAdvanceSimulation = (frames: number) => {
+      for (let i = 0; i < frames; i++) {
+        simulationTick();
+      }
+    };
+  }
 
   const startPlaying = (): void => {
     state.phase = "playing";

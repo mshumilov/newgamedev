@@ -10,11 +10,25 @@ export default defineConfig({
     // `localhost` — тот же хост, что у Vite по умолчанию (на macOS часто только IPv6).
     baseURL: "http://localhost:5173",
     trace: "on-first-retry",
+    launchOptions: {
+      args: [
+        "--disable-renderer-backgrounding",
+        "--disable-background-timer-throttling",
+      ],
+    },
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
-  webServer: {
-    command: "npm run dev",
-    url: "http://localhost:5173",
-    reuseExistingServer: !process.env.CI,
-  },
+  webServer: [
+    {
+      command: "npm run dev",
+      url: "http://localhost:5173",
+      reuseExistingServer: !process.env.CI,
+    },
+    {
+      command:
+        "VITE_GAME_SAVE_MODE=remote VITE_GAME_SAVE_PLAYER_ID=e2e-remote-player npm run dev -- --port 5174 --strictPort",
+      url: "http://localhost:5174",
+      reuseExistingServer: !process.env.CI,
+    },
+  ],
 });

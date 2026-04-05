@@ -1,7 +1,7 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { LOCAL_SAVE_STORAGE_KEY, waitStartMenuReady } from "./helpers.js";
 
-/** Совпадает с `STORAGE_KEY` в `src/persistence/localGamePersistence.ts`. */
-const SAVE_KEY = "onboarding-browser-game-save-v1";
+const SAVE_KEY = LOCAL_SAVE_STORAGE_KEY;
 
 const validSavePayload = {
   v: 1 as const,
@@ -12,12 +12,6 @@ const validSavePayload = {
   ballY: 24,
   ballVy: 2.2,
 };
-
-async function waitStartMenuReady(page: Page): Promise<void> {
-  const menu = page.locator("#start-menu");
-  await expect(menu).toBeVisible();
-  await expect(menu).toHaveAttribute("aria-busy", "false");
-}
 
 test.describe("стартовое меню — клавиатура", () => {
   test.beforeEach(async ({ context }) => {
