@@ -1,6 +1,7 @@
 /**
  * Билд-стамп для поддержки и корреляции с релизным ритмом.
- * Согласование маркетинга/инженерии: `docs/marketing/release-cadence-ru.md`.
+ * Согласование маркетинга/инженерии: `docs/marketing/release-cadence-ru.md`;
+ * чеклист релиза и smoke: `docs/engineering/release-checklist-ru.md`.
  */
 
 const BUILD_SCOPE = "game.build";

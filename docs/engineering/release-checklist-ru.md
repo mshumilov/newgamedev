@@ -4,8 +4,32 @@
 
 ## 1. Ворота качества (до деплоя)
 
-1. **CI зелёный** на целевом коммите (ветка `main` / PR в `main`): job `verify` в `.github/workflows/ci.yml` — `lint` → `typecheck` → `build` → `test:e2e`.
-2. Локально (при сомнении во флейках или до пуша): из чистого дерева после `npm ci` выполнить те же команды, что в CI.
+### 1.1. Что гоняет CI (job `verify`, `.github/workflows/ci.yml`)
+
+На целевом коммите (push/PR в `main` или `master`), в указанном порядке:
+
+1. `npm ci`
+2. `npm run lint`
+3. `npm run typecheck`
+4. `npm run test:unit`
+5. `npm run build`
+6. `npx playwright install --with-deps chromium`
+7. `npm run test:e2e`
+
+**Сборка прод-артефакта** (`npm run build`) подставляет версию из `package.json` и короткий git SHA на момент сборки (`vite.config.ts`, см. §3). В CI рабочий каталог — checkout того же коммита, что и проверка.
+
+### 1.2. Локально
+
+При сомнении во флейках или перед пушем: из чистого дерева после `npm ci` выполнить **ту же последовательность**, что в §1.1 (шаги 2–5 и при необходимости e2e как в CI).
+
+### 1.3. Автоматизация и ручные шаги
+
+| Уровень | Что | Где |
+| --- | --- | --- |
+| Авто | Линт, типы, unit, прод-сборка, e2e (Chromium) | CI `verify` |
+| Ручной минимум после выкладки | Smoke на реальном URL, сверка билд-стампа с ожидаемым релизом | §4 ниже |
+
+Дополнительные проверки вне CI (например полный матричный прогон браузеров локально) — по договорённости команды, не блокируют мерж при зелёном `verify`.
 
 ## 2. Что покрывают e2e (критический контур)
 
@@ -22,9 +46,14 @@ Playwright: `playwright.config.ts`, спеки в `tests/e2e/`.
 
 ## 3. Версия и корреляция с билдом
 
-- Версия пакета: поле `version` в `package.json`.
-- Строка для игроков и саппорта: билд-стамп (`src/buildStamp.ts`) — в prod по умолчанию в подписи под игрой; параметры URL `?buildStamp=console` / `?buildStamp=off` — см. [release-cadence-ru.md §3](../marketing/release-cadence-ru.md).
-- Для сообщения маркетингу по §2.1 release-cadence: зафиксировать **тег/версию**, **где доступно** (URL), **UTC времени** признания сборки годной.
+- **Версия продукта (semver в коммуникациях):** поле `version` в `package.json` — её подхватывает бандл как `__GAME_BUILD_VERSION__`.
+- **Короткий git:** на момент `vite build` — `git rev-parse --short HEAD`, либо переопределение `VITE_GIT_SHORT` при необходимости воспроизводимой строки вне локального git.
+- **UI / packaging:** строка под игрой в prod: `Сборка: v<version> · <git short>` (`src/buildStamp.ts`, монтирование из `game.ts`); параметры URL `?buildStamp=console` / `?buildStamp=off` — [release-cadence-ru.md §3](../marketing/release-cadence-ru.md).
+- **Маркетинг (§2.1 release-cadence):** зафиксировать **тег/версию**, **где доступно** (URL), **UTC** признания сборки годной; сверять с тем, что видно в билд-стампе на проде после деплоя.
+
+## 3.1. Следующий шаг по автоматизации (вне этого чеклиста)
+
+Опционально для зрелости процесса: в CI сохранять артефакт `dist/` и/или отчёт Playwright, привязку к `github.run_id` — [NEWAAAAA-84](/NEWAAAAA/issues/NEWAAAAA-84) (дочерняя к [NEWAAAAA-83](/NEWAAAAA/issues/NEWAAAAA-83)).
 
 ## 4. Smoke после деплоя (ручной минимум)
 
