@@ -56,12 +56,28 @@ export function saveStubPlugin(): Plugin {
       server.middlewares.use(
         async (req, res, next): Promise<void> => {
           const url = req.url;
-          if (!url?.startsWith("/api/")) {
+          if (!url) {
+            next();
+            return;
+          }
+          const parsed = new URL(url, "http://local");
+          if (parsed.pathname === "/health") {
+            if (req.method !== "GET") {
+              sendJson(res, 405, { error: "method not allowed" });
+              return;
+            }
+            sendJson(res, 200, {
+              status: "ok",
+              service: "game-saves-dev-stub",
+            });
+            return;
+          }
+
+          if (!url.startsWith("/api/")) {
             next();
             return;
           }
 
-          const parsed = new URL(url, "http://local");
           const path = parsed.pathname;
 
           if (path === "/api/auth/dev-session") {

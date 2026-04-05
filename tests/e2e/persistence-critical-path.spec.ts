@@ -76,6 +76,14 @@ test.describe("критический путь персистентности (r
   test.use({ baseURL: "http://localhost:5174" });
   test.describe.configure({ mode: "serial" });
 
+  test("smoke: GET /health (контур remote, CI)", async ({ request }) => {
+    const res = await request.get("/health");
+    expect(res.ok()).toBeTruthy();
+    const body = (await res.json()) as { status: string; service: string };
+    expect(body.status).toBe("ok");
+    expect(body.service).toBe("game-saves-dev-stub");
+  });
+
   test.beforeEach(async ({ context, request }) => {
     const res = await request.post("/api/auth/dev-session", {
       data: { playerId: "e2e-remote-player" },

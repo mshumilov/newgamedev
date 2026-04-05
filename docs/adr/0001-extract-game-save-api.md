@@ -73,4 +73,5 @@
 ## Связанные тикеты и код
 
 - Родительский контекст: серверные сейвы и dev stub в рамках бэклога продукта.
+- Минимальный зафиксированный контракт HTTP (маршруты, health, ручной чеклист): [`docs/api/game-saves-http-contract.md`](../api/game-saves-http-contract.md).
 - Код: [`saveStubPlugin.ts`](../../saveStubPlugin.ts), [`gameSaveDb.ts`](../../gameSaveDb.ts), клиент [`src/persistence/createGamePersistence.ts`](../../src/persistence/createGamePersistence.ts).
