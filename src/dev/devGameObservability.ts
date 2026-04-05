@@ -1,25 +1,73 @@
-import type { GamePersistence } from "../persistence/gamePersistence.js";
+import {
+  PersistenceLoadError,
+  type GamePersistence,
+} from "../persistence/gamePersistence.js";
 import type { GameStateSnapshot } from "../gameTypes.js";
 
-const PREFIX = "[game:dev]";
+const SCOPE = "game.persistence";
+
+/** Режим хранения (для структурированных логов в dev). */
+export type GamePersistenceMode = "local" | "remote";
+
+export interface DevPersistenceEvent {
+  scope: typeof SCOPE;
+  op: "load" | "save" | "clear";
+  mode: GamePersistenceMode;
+  durationMs: number;
+  hit?: boolean;
+  ok?: boolean;
+  error?: boolean;
+  /** Для load — классификация из `PersistenceLoadError`. */
+  loadErrorKind?: string;
+  /** Для save — при `ok: false`. */
+  saveErrorKind?: string;
+}
+
+function devLog(event: DevPersistenceEvent): void {
+  console.debug(`[${SCOPE}]`, event);
+}
+
+function durationMsSince(t0: number): number {
+  return Math.round((performance.now() - t0) * 100) / 100;
+}
+
+export interface WrapPersistenceDevOptions {
+  mode: GamePersistenceMode;
+}
 
 /**
- * Обёртка персистентности: время load/save/clear в dev (без прод-логов).
+ * Обёртка персистентности: структурированные логи и длительность load/save/clear в dev (без прод-логов).
  */
 export function wrapPersistenceWithDevTiming(
   persistence: GamePersistence,
+  opts: WrapPersistenceDevOptions,
 ): GamePersistence {
+  const { mode } = opts;
+
   return {
     async load() {
       const t0 = performance.now();
       try {
         const result = await persistence.load();
-        console.debug(
-          `${PREFIX} persistence load ${fmtMs(t0)} (hit=${result !== null})`,
-        );
+        devLog({
+          scope: SCOPE,
+          op: "load",
+          mode,
+          durationMs: durationMsSince(t0),
+          hit: result !== null,
+        });
         return result;
       } catch (err) {
-        console.debug(`${PREFIX} persistence load ${fmtMs(t0)} (error)`);
+        const loadErrorKind =
+          err instanceof PersistenceLoadError ? err.kind : "unknown";
+        devLog({
+          scope: SCOPE,
+          op: "load",
+          mode,
+          durationMs: durationMsSince(t0),
+          error: true,
+          loadErrorKind,
+        });
         throw err;
       }
     },
@@ -27,25 +75,42 @@ export function wrapPersistenceWithDevTiming(
     async save(snapshot: GameStateSnapshot) {
       const t0 = performance.now();
       const result = await persistence.save(snapshot);
-      console.debug(
-        `${PREFIX} persistence save ${fmtMs(t0)} ok=${String(result.ok)}`,
-      );
+      if (result.ok) {
+        devLog({
+          scope: SCOPE,
+          op: "save",
+          mode,
+          durationMs: durationMsSince(t0),
+          ok: true,
+        });
+      } else {
+        devLog({
+          scope: SCOPE,
+          op: "save",
+          mode,
+          durationMs: durationMsSince(t0),
+          ok: false,
+          saveErrorKind: result.kind,
+        });
+      }
       return result;
     },
 
     async clear() {
       const t0 = performance.now();
       await persistence.clear();
-      console.debug(`${PREFIX} persistence clear ${fmtMs(t0)}`);
+      devLog({
+        scope: SCOPE,
+        op: "clear",
+        mode,
+        durationMs: durationMsSince(t0),
+      });
     },
   };
 }
 
-function fmtMs(start: number): string {
-  return `${(performance.now() - start).toFixed(2)}ms`;
-}
-
 const FRAME_SAMPLE = 60;
+const FRAME_SCOPE = "game.frame";
 
 /**
  * Раз в ~секунду (при ~60 FPS) — средний dt кадра и оценка FPS. Только dev.
@@ -66,9 +131,12 @@ export function createDevFrameLoopProbe(): () => void {
     }
     const avg = accDt / frames;
     const fps = 1000 / avg;
-    console.debug(
-      `${PREFIX} frame avg ${avg.toFixed(2)}ms (~${fps.toFixed(1)} fps), last ${dt.toFixed(2)}ms`,
-    );
+    console.debug(`[${FRAME_SCOPE}]`, {
+      scope: FRAME_SCOPE,
+      avgFrameMs: Math.round(avg * 100) / 100,
+      fps: Math.round(fps * 10) / 10,
+      lastFrameMs: Math.round(dt * 100) / 100,
+    });
     accDt = 0;
     frames = 0;
   };

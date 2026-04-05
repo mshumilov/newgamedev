@@ -15,8 +15,9 @@ function envMode(): GameSaveMode {
  * `VITE_GAME_SAVE_MODE=remote` — HTTP к dev stub (`VITE_GAME_SAVE_API_BASE`, по умолчанию `/api`).
  */
 export function createGamePersistence(): GamePersistence {
+  const mode = envMode();
   const inner: GamePersistence =
-    envMode() === "remote"
+    mode === "remote"
       ? createRemoteGamePersistence({
           baseUrl:
             typeof import.meta.env.VITE_GAME_SAVE_API_BASE === "string"
@@ -38,6 +39,6 @@ export function createGamePersistence(): GamePersistence {
       : createLocalGamePersistence();
 
   return import.meta.env.DEV
-    ? wrapPersistenceWithDevTiming(inner)
+    ? wrapPersistenceWithDevTiming(inner, { mode })
     : inner;
 }
