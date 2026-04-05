@@ -38,9 +38,21 @@ const SAVE_EVERY_N_FRAMES = 20;
  */
 const TIME_SCORE_EVERY_N_FRAMES = 90;
 
+/**
+ * Бонус к очкам за серию отбоёв подряд (NEWAAAAA-65): при streak 2 → +1 к этому удару,
+ * …, при 5+ подряд — не более +4 сверх базовой +1 за отбой.
+ */
+function paddleHitBonus(streakAfterHit: number): number {
+  if (streakAfterHit < 2) {
+    return 0;
+  }
+  return Math.min(streakAfterHit - 1, 4);
+}
+
 interface GameState {
   phase: Phase;
   score: number;
+  hitStreak: number;
   paddleX: number;
   ballX: number;
   ballY: number;
@@ -51,6 +63,7 @@ function initialState(): GameState {
   return {
     phase: "ready",
     score: 0,
+    hitStreak: 0,
     paddleX: W / 2 - PADDLE_W / 2,
     ballX: W / 2,
     ballY: 24,
@@ -179,7 +192,7 @@ export function mountGame(container: HTMLElement): void {
     if (state.phase === "ready") {
       hud.textContent = t("hudReady");
     } else if (state.phase === "playing") {
-      hud.textContent = t("hudPlaying")(state.score);
+      hud.textContent = t("hudPlaying")(state.score, state.hitStreak);
     } else {
       hud.textContent = t("hudOver")(state.score);
     }
@@ -236,11 +249,13 @@ export function mountGame(container: HTMLElement): void {
       state.ballX <= state.paddleX + PADDLE_W + BALL_R;
 
     if (hitPaddle) {
-      state.score += 1;
+      state.hitStreak += 1;
+      state.score += 1 + paddleHitBonus(state.hitStreak);
       syncHud();
       resetBall();
       persistNow();
     } else if (state.ballY - BALL_R > H) {
+      state.hitStreak = 0;
       state.phase = "over";
       syncHud();
       persistNow();
@@ -269,6 +284,7 @@ export function mountGame(container: HTMLElement): void {
     frameCount = 0;
     state.phase = "playing";
     state.score = 0;
+    state.hitStreak = 0;
     state.paddleX = W / 2 - PADDLE_W / 2;
     resetBall();
     syncHud();
@@ -322,6 +338,7 @@ export function mountGame(container: HTMLElement): void {
     beginSession({
       phase: snap.phase,
       score: snap.score,
+      hitStreak: snap.hitStreak,
       paddleX: snap.paddleX,
       ballX: snap.ballX,
       ballY: snap.ballY,

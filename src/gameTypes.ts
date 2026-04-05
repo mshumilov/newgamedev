@@ -3,13 +3,18 @@
  * Используется клиентом и (через импорт в Vite-плагине) stub backend в dev.
  */
 
-export const SCHEMA_VERSION = 1 as const;
+export const SCHEMA_VERSION = 2 as const;
+
+/** Предыдущая версия локального слота (`localGamePersistence`) для миграции. */
+export const SCHEMA_VERSION_PREV = 1 as const;
 
 export type Phase = "ready" | "playing" | "over";
 
 export interface GameStateSnapshot {
   phase: Phase;
   score: number;
+  /** Подряд успешных отбоёв в текущем раунде (сброс при проигрыше). */
+  hitStreak: number;
   paddleX: number;
   ballX: number;
   ballY: number;
@@ -53,7 +58,14 @@ export function parseGameStateSnapshot(data: unknown): GameStateSnapshot | null 
   ) {
     return null;
   }
-  return { phase: o.phase, score, paddleX, ballX, ballY, ballVy };
+  const rawStreak = o.hitStreak;
+  const hitStreak =
+    typeof rawStreak === "number" &&
+    Number.isFinite(rawStreak) &&
+    rawStreak >= 0
+      ? Math.floor(rawStreak)
+      : 0;
+  return { phase: o.phase, score, hitStreak, paddleX, ballX, ballY, ballVy };
 }
 
 export function parseGameSaveDocument(

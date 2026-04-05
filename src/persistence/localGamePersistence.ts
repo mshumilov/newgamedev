@@ -1,5 +1,6 @@
 import {
   SCHEMA_VERSION,
+  SCHEMA_VERSION_PREV,
   type GameStateSnapshot,
   parseGameStateSnapshot,
 } from "../gameTypes.js";
@@ -7,8 +8,8 @@ import type { GamePersistence, SaveResult } from "./gamePersistence.js";
 
 const STORAGE_KEY = "onboarding-browser-game-save-v1";
 
-interface PersistedV1 extends GameStateSnapshot {
-  v: typeof SCHEMA_VERSION;
+interface PersistedSlot extends GameStateSnapshot {
+  v: typeof SCHEMA_VERSION | typeof SCHEMA_VERSION_PREV;
 }
 
 export function createLocalGamePersistence(): GamePersistence {
@@ -24,7 +25,7 @@ export function createLocalGamePersistence(): GamePersistence {
           return null;
         }
         const o = data as Record<string, unknown>;
-        if (o.v !== SCHEMA_VERSION) {
+        if (o.v !== SCHEMA_VERSION && o.v !== SCHEMA_VERSION_PREV) {
           return null;
         }
         return parseGameStateSnapshot(o);
@@ -34,7 +35,7 @@ export function createLocalGamePersistence(): GamePersistence {
     },
     async save(snapshot: GameStateSnapshot): Promise<SaveResult> {
       try {
-        const payload: PersistedV1 = { v: SCHEMA_VERSION, ...snapshot };
+        const payload: PersistedSlot = { v: SCHEMA_VERSION, ...snapshot };
         localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
         return { ok: true };
       } catch {

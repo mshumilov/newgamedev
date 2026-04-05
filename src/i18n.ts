@@ -20,7 +20,10 @@ const strings = {
     loadFailedHint:
       "Не удалось загрузить сохранение — начните новую игру.",
     hudReady: "Пробел — старт. Стрелки ← → — платформа.",
-    hudPlaying: (score: number) => `Очки: ${score}`,
+    hudPlaying: (score: number, hitStreak: number) =>
+      hitStreak >= 2
+        ? `Очки: ${score} · Серия: ${hitStreak}`
+        : `Очки: ${score}`,
     hudOver: (score: number) =>
       `Конец раунда: ${score} очков. Пробел — заново.`,
     confirmReset:

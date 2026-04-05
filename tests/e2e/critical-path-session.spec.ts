@@ -85,7 +85,11 @@ test.describe("критический путь сессии (меню → игр
     await page.keyboard.press("Enter");
 
     await expect(page.locator("#start-menu")).toBeHidden();
-    await expect(page.getByText(new RegExp(`^Очки: ${beforeReload!.score}$`))).toBeVisible();
+    await expect(
+      page.getByText(
+        new RegExp(`^Очки: ${beforeReload!.score}( · Серия: \\d+)?$`),
+      ),
+    ).toBeVisible();
 
     const afterContinue = await page.evaluate((key) => {
       const raw = localStorage.getItem(key);

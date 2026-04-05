@@ -47,8 +47,13 @@ test.describe("критический путь персистентности (l
       LOCAL_SAVE_STORAGE_KEY,
     );
     expect(raw).toBeTruthy();
-    const parsed = JSON.parse(raw!) as { v: number; score: number; phase: string };
-    expect(parsed.v).toBe(1);
+    const parsed = JSON.parse(raw!) as {
+      v: number;
+      score: number;
+      phase: string;
+      hitStreak?: number;
+    };
+    expect(parsed.v).toBe(2);
     expect(parsed.phase).toBe("playing");
     expect(parsed.score).toBeGreaterThanOrEqual(1);
 
