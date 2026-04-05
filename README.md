@@ -17,6 +17,6 @@ npm run dev
 
 **БД сейвов (dev):** SQLite через встроенный `node:sqlite`, файл по умолчанию `.data/game-saves.sqlite` (каталог создаётся автоматически, в git не коммитится). Другой путь: переменная окружения `GAME_SAVES_DB_PATH`. SQL-миграции лежат в `db/migrations/`; применяются при старте `npm run dev` и отдельно командой `npm run db:migrate`. Схема таблицы `game_saves` — переносимый SQL с прицелом на Postgres в проде.
 
-**Дальше по продукту:** вынести API в отдельный процесс/хостинг, подключить Postgres, аутентификацию игрока и мульти-устройство, согласовать версионирование схемы и миграции данных сейвов.
+**Дальше по продукту:** вынести API в отдельный процесс/хостинг, подключить Postgres, аутентификацию игрока и мульти-устройство, согласовать версионирование схемы и миграции данных сейвов. Черновик целевой архитектуры и env: [ADR-0001: вынос HTTP API сейвов](./docs/adr/0001-extract-game-save-api.md).
 
 Соглашения по веткам и PR — в [CONTRIBUTING.md](./CONTRIBUTING.md). Учёт багов и обратной связи — [docs/quality-and-feedback.md](./docs/quality-and-feedback.md). **Язык и шаблоны тикетов в Paperclip** — [docs/paperclip-task-language-ru.md](./docs/paperclip-task-language-ru.md).
