@@ -20,6 +20,18 @@ test.describe("стартовое меню — клавиатура", () => {
     });
   });
 
+  test("кнопки связаны с текстом подсказки (aria-describedby)", async ({ page }) => {
+    await page.goto("/");
+    await waitStartMenuReady(page);
+
+    await expect(
+      page.getByRole("button", { name: "Продолжить" }),
+    ).toHaveAttribute("aria-describedby", "start-menu-hint");
+    await expect(
+      page.getByRole("button", { name: "Новая игра" }),
+    ).toHaveAttribute("aria-describedby", "start-menu-hint");
+  });
+
   test("без сохранения: Tab ведёт на «Новая игра», Space запускает игру", async ({
     page,
   }) => {

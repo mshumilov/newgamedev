@@ -63,6 +63,7 @@ export function createStartMenu(): StartMenuElements {
   const btnContinue = document.createElement("button");
   btnContinue.type = "button";
   btnContinue.textContent = t("continue");
+  btnContinue.setAttribute("aria-describedby", "start-menu-hint");
   btnContinue.style.padding = "10px 16px";
   btnContinue.style.borderRadius = "8px";
   btnContinue.style.border = "1px solid #cbd5e1";
@@ -73,6 +74,7 @@ export function createStartMenu(): StartMenuElements {
   const btnNew = document.createElement("button");
   btnNew.type = "button";
   btnNew.textContent = t("newGame");
+  btnNew.setAttribute("aria-describedby", "start-menu-hint");
   btnNew.style.padding = "10px 16px";
   btnNew.style.borderRadius = "8px";
   btnNew.style.border = "1px solid #6366f1";
