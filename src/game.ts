@@ -31,6 +31,13 @@ const PADDLE_SPEED = 4.5;
 /** Интервал между записью во время игры (кадры). */
 const SAVE_EVERY_N_FRAMES = 20;
 
+/**
+ * Правила очков (минимальный геймплейный зацеп, [NEWAAAAA-58]):
+ * — **Действие:** успешный отбой мяча платформой → +1.
+ * — **Время:** каждые `TIME_SCORE_EVERY_N_FRAMES` кадров в фазе `playing` → +1 (награда за удержание раунда).
+ */
+const TIME_SCORE_EVERY_N_FRAMES = 90;
+
 interface GameState {
   phase: Phase;
   score: number;
@@ -198,6 +205,10 @@ export function mountGame(container: HTMLElement): void {
     devFrameTick?.();
     if (state.phase === "playing") {
       frameCount += 1;
+      if (frameCount % TIME_SCORE_EVERY_N_FRAMES === 0) {
+        state.score += 1;
+        syncHud();
+      }
       if (frameCount % SAVE_EVERY_N_FRAMES === 0) {
         persistNow();
       }
@@ -255,6 +266,7 @@ export function mountGame(container: HTMLElement): void {
   }
 
   const startPlaying = (): void => {
+    frameCount = 0;
     state.phase = "playing";
     state.score = 0;
     state.paddleX = W / 2 - PADDLE_W / 2;
@@ -270,6 +282,7 @@ export function mountGame(container: HTMLElement): void {
   };
 
   const beginSession = (snapshot: GameState): void => {
+    frameCount = 0;
     startMenuEl.root.style.display = "none";
     gameArea.style.display = "block";
     applySnapshot(snapshot);
