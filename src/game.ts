@@ -1,6 +1,18 @@
-import type { GameStateSnapshot, Phase } from "./gameTypes.js";
+import type { Phase } from "./gameTypes.js";
 import { t } from "./i18n.js";
 import { createGamePersistence } from "./persistence/createGamePersistence.js";
+import { attachGameKeyboard } from "./gameKeyboard.js";
+import {
+  createStartMenu,
+  syncStartMenuFromModel,
+  type StartMenuElements,
+} from "./startMenu/createStartMenu.js";
+import {
+  initialStartMenuModel,
+  modelAfterLoadError,
+  modelAfterSaveResolved,
+  type StartMenuModel,
+} from "./startMenu/startMenuModel.js";
 
 const W = 400;
 const H = 320;
@@ -41,77 +53,12 @@ function initialState(): GameState {
 export function mountGame(container: HTMLElement): void {
   const persistence = createGamePersistence();
 
-  if (!document.getElementById("game-start-menu-a11y")) {
-    const a11yStyle = document.createElement("style");
-    a11yStyle.id = "game-start-menu-a11y";
-    a11yStyle.textContent = `
-#start-menu button:focus-visible {
-  outline: 2px solid #2563eb;
-  outline-offset: 2px;
-}
-`;
-    document.head.append(a11yStyle);
-  }
-
   container.replaceChildren();
   const wrap = document.createElement("div");
   wrap.style.fontFamily = "system-ui, sans-serif";
   wrap.style.maxWidth = `${W}px`;
 
-  const menu = document.createElement("section");
-  menu.id = "start-menu";
-  menu.setAttribute("aria-labelledby", "start-menu-title");
-  menu.setAttribute("aria-describedby", "start-menu-hint");
-  menu.setAttribute("aria-busy", "true");
-  menu.style.padding = "16px 0";
-  menu.style.display = "flex";
-  menu.style.flexDirection = "column";
-  menu.style.gap = "12px";
-
-  const title = document.createElement("h1");
-  title.id = "start-menu-title";
-  title.textContent = t("gameTitle");
-  title.style.margin = "0";
-  title.style.fontSize = "1.25rem";
-  title.style.fontWeight = "600";
-  title.style.color = "#0f172a";
-
-  const hint = document.createElement("p");
-  hint.id = "start-menu-hint";
-  hint.setAttribute("aria-live", "polite");
-  hint.style.margin = "0";
-  hint.style.fontSize = "14px";
-  hint.style.color = "#64748b";
-  hint.textContent = t("loadingSave");
-
-  const btnRow = document.createElement("div");
-  btnRow.style.display = "flex";
-  btnRow.style.flexWrap = "wrap";
-  btnRow.style.gap = "8px";
-
-  const btnContinue = document.createElement("button");
-  btnContinue.type = "button";
-  btnContinue.textContent = t("continue");
-  btnContinue.style.padding = "10px 16px";
-  btnContinue.style.borderRadius = "8px";
-  btnContinue.style.border = "1px solid #cbd5e1";
-  btnContinue.style.background = "#f8fafc";
-  btnContinue.style.cursor = "pointer";
-  btnContinue.disabled = true;
-
-  const btnNew = document.createElement("button");
-  btnNew.type = "button";
-  btnNew.textContent = t("newGame");
-  btnNew.style.padding = "10px 16px";
-  btnNew.style.borderRadius = "8px";
-  btnNew.style.border = "1px solid #6366f1";
-  btnNew.style.background = "#6366f1";
-  btnNew.style.color = "#fff";
-  btnNew.style.cursor = "pointer";
-  btnNew.disabled = true;
-
-  btnRow.append(btnContinue, btnNew);
-  menu.append(title, hint, btnRow);
+  const startMenuEl: StartMenuElements = createStartMenu();
 
   const gameArea = document.createElement("div");
   gameArea.style.display = "none";
@@ -130,7 +77,7 @@ export function mountGame(container: HTMLElement): void {
   hud.style.color = "#334155";
 
   gameArea.append(canvas, hud);
-  wrap.append(menu, gameArea);
+  wrap.append(startMenuEl.root, gameArea);
   container.append(wrap);
 
   const ctx = canvas.getContext("2d");
@@ -141,35 +88,20 @@ export function mountGame(container: HTMLElement): void {
   let state: GameState = initialState();
   let frameCount = 0;
   let loopStarted = false;
-  let cachedSave: GameStateSnapshot | null = null;
+  let menuModel: StartMenuModel = initialStartMenuModel();
 
-  const setMenuForSaved = (saved: GameStateSnapshot | null): void => {
-    cachedSave = saved;
-    btnContinue.disabled = !saved;
-    btnContinue.style.opacity = saved ? "1" : "0.45";
-    btnContinue.style.cursor = saved ? "pointer" : "not-allowed";
-    btnNew.disabled = false;
-    if (!saved) {
-      hint.textContent = t("noSaveHint");
-    } else {
-      hint.textContent = t("hasSaveHint");
-    }
-  };
-
-  const finishMenuLoad = (): void => {
-    menu.setAttribute("aria-busy", "false");
+  const applyMenuModel = (next: StartMenuModel): void => {
+    menuModel = next;
+    syncStartMenuFromModel(next, startMenuEl);
   };
 
   void persistence
     .load()
     .then((saved) => {
-      setMenuForSaved(saved);
-      finishMenuLoad();
+      applyMenuModel(modelAfterSaveResolved(saved));
     })
     .catch(() => {
-      setMenuForSaved(null);
-      hint.textContent = t("loadFailedHint");
-      finishMenuLoad();
+      applyMenuModel(modelAfterLoadError());
     });
 
   const persistNow = (): void => {
@@ -267,7 +199,7 @@ export function mountGame(container: HTMLElement): void {
   };
 
   const beginSession = (snapshot: GameState): void => {
-    menu.style.display = "none";
+    startMenuEl.root.style.display = "none";
     gameArea.style.display = "block";
     applySnapshot(snapshot);
     if (!loopStarted) {
@@ -282,8 +214,18 @@ export function mountGame(container: HTMLElement): void {
     }
   });
 
-  btnContinue.addEventListener("click", () => {
-    const snap = cachedSave;
+  attachGameKeyboard({
+    keys,
+    isGameSurfaceActive: () =>
+      loopStarted && gameArea.style.display !== "none",
+    getPhase: () => state.phase,
+    onSpaceWhenReadyOrOver: () => {
+      startPlaying();
+    },
+  });
+
+  startMenuEl.btnContinue.addEventListener("click", () => {
+    const snap = menuModel.cachedSave;
     if (!snap) {
       return;
     }
@@ -297,34 +239,16 @@ export function mountGame(container: HTMLElement): void {
     });
   });
 
-  btnNew.addEventListener("click", () => {
-    if (cachedSave) {
+  startMenuEl.btnNew.addEventListener("click", () => {
+    if (menuModel.cachedSave) {
       const ok = window.confirm(t("confirmReset"));
       if (!ok) {
         return;
       }
     }
     void persistence.clear().then(() => {
-      cachedSave = null;
-      setMenuForSaved(null);
+      applyMenuModel(modelAfterSaveResolved(null));
       beginSession(initialState());
     });
-  });
-
-  window.addEventListener("keydown", (e) => {
-    if (!loopStarted || gameArea.style.display === "none") {
-      return;
-    }
-    keys.add(e.code);
-    if (e.code === "Space") {
-      e.preventDefault();
-      if (state.phase === "ready" || state.phase === "over") {
-        startPlaying();
-      }
-    }
-  });
-
-  window.addEventListener("keyup", (e) => {
-    keys.delete(e.code);
   });
 }
