@@ -17,6 +17,8 @@
     "saveStubPlugin.ts",
     "gameSaveDb.ts",
     "scripts/**/*.ts",
+    "playwright.config.ts",
+    "tests/e2e/**/*.ts",
     "eslint.config.js"
   ]
 }
