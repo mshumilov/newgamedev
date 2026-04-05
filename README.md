@@ -9,7 +9,7 @@ npm ci
 npm run dev
 ```
 
-Сборка и проверки: `npm run lint`, `npm run typecheck`, `npm run build`.
+Сборка и проверки: `npm run lint`, `npm run typecheck`, `npm run test:unit`, `npm run build`. В CI на PR/push в `main` те же шаги плюс e2e (см. [.github/workflows/ci.yml](./.github/workflows/ci.yml)).
 
 Демо игрового цикла: после `npm run dev` — экран **Продолжить / Новая игра**, затем пробел для старта/рестарта, стрелки ← → двигают платформу.
 
