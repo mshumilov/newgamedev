@@ -1,3 +1,4 @@
+import { createDevFrameLoopProbe } from "./dev/devGameObservability.js";
 import type { Phase } from "./gameTypes.js";
 import type { SaveErrorKind } from "./persistence/gamePersistence.js";
 import { saveErrorHint, t } from "./i18n.js";
@@ -53,6 +54,9 @@ function initialState(): GameState {
  */
 export function mountGame(container: HTMLElement): void {
   const persistence = createGamePersistence();
+  const devFrameTick = import.meta.env.DEV
+    ? createDevFrameLoopProbe()
+    : null;
 
   container.replaceChildren();
   const wrap = document.createElement("div");
@@ -170,6 +174,7 @@ export function mountGame(container: HTMLElement): void {
   const keys = new Set<string>();
 
   const tick = (): void => {
+    devFrameTick?.();
     if (state.phase === "playing") {
       frameCount += 1;
       if (frameCount % SAVE_EVERY_N_FRAMES === 0) {
