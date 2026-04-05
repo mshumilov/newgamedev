@@ -41,9 +41,31 @@ const saveErrorByKind: Record<SaveErrorKind, string> = {
   unknown: "Не удалось сохранить на сервер. Повторим попытку позже.",
 };
 
+/**
+ * Ошибки загрузки remote-сейва — тот же лексикон, что и `saveErrorByKind`
+ * (сверка с микрокопирайтом загрузок/ошибок, [NEWAAAAA-42]).
+ */
+const loadErrorByKind: Record<SaveErrorKind, string> = {
+  network:
+    "Не удалось загрузить сохранение: нестабильная связь с сервером. Начните новую игру.",
+  auth:
+    "Сессия сохранения устарела. Обновите страницу или начните новую игру.",
+  unavailable:
+    "Сервер временно недоступен. Повторите позже или начните новую игру.",
+  offline:
+    "Нет сети. Проверьте подключение и обновите страницу.",
+  unknown:
+    "Не удалось загрузить сохранение — начните новую игру.",
+};
+
 /** Сообщения об ошибках remote-сейва без сырых кодов HTTP. */
 export function saveErrorHint(kind: SaveErrorKind): string {
   return saveErrorByKind[kind];
+}
+
+/** Сообщения об ошибке загрузки (меню) в том же тоне, что и `saveErrorHint`. */
+export function loadErrorHint(kind: SaveErrorKind): string {
+  return loadErrorByKind[kind];
 }
 
 export function t<K extends keyof (typeof strings)["ru"]>(

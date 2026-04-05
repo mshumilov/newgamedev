@@ -291,7 +291,12 @@ export function createRemoteGamePersistence(
         return { ok: false, kind: classifyFinalStatus(res.status) };
       }
 
-      const json: unknown = await res.json();
+      let json: unknown;
+      try {
+        json = await res.json();
+      } catch {
+        return { ok: false, kind: "unknown" };
+      }
       const doc = parseGameSaveDocument(json, slotId);
       if (!doc || !parseGameStateSnapshot(doc.state)) {
         return { ok: false, kind: "unknown" };

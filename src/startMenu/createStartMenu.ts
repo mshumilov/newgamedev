@@ -1,4 +1,4 @@
-import { t } from "../i18n.js";
+import { loadErrorHint, t } from "../i18n.js";
 import type { StartMenuModel } from "./startMenuModel.js";
 
 export interface StartMenuElements {
@@ -107,7 +107,10 @@ export function syncStartMenuFromModel(
   const hasSave = m.cachedSave !== null;
 
   if (m.loadPhase === "load_failed") {
-    el.hint.textContent = t("loadFailedHint");
+    el.hint.textContent =
+      m.loadErrorKind !== undefined
+        ? loadErrorHint(m.loadErrorKind)
+        : t("loadFailedHint");
     el.btnContinue.disabled = true;
     el.btnContinue.style.opacity = "0.45";
     el.btnContinue.style.cursor = "not-allowed";

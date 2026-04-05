@@ -1,6 +1,9 @@
 import { createDevFrameLoopProbe } from "./dev/devGameObservability.js";
 import type { Phase } from "./gameTypes.js";
-import type { SaveErrorKind } from "./persistence/gamePersistence.js";
+import {
+  PersistenceLoadError,
+  type SaveErrorKind,
+} from "./persistence/gamePersistence.js";
 import { saveErrorHint, t } from "./i18n.js";
 import { createGamePersistence } from "./persistence/createGamePersistence.js";
 import { attachGameKeyboard } from "./gameKeyboard.js";
@@ -103,6 +106,9 @@ export function mountGame(container: HTMLElement): void {
   let loopStarted = false;
   let menuModel: StartMenuModel = initialStartMenuModel();
   let lastSaveErrorKey: string | null = null;
+  /** Очередь: не запускать параллельные `save`, иначе ответы могут прийти не по порядку. */
+  let saveInFlight = false;
+  let saveQueued = false;
 
   const applyMenuModel = (next: StartMenuModel): void => {
     menuModel = next;
@@ -114,8 +120,12 @@ export function mountGame(container: HTMLElement): void {
     .then((saved) => {
       applyMenuModel(modelAfterSaveResolved(saved));
     })
-    .catch(() => {
-      applyMenuModel(modelAfterLoadError());
+    .catch((e: unknown) => {
+      if (e instanceof PersistenceLoadError) {
+        applyMenuModel(modelAfterLoadError(e.kind));
+      } else {
+        applyMenuModel(modelAfterLoadError());
+      }
     });
 
   const syncSaveStatus = (kind: SaveErrorKind | null): void => {
@@ -133,7 +143,17 @@ export function mountGame(container: HTMLElement): void {
   };
 
   const persistNow = (): void => {
+    if (saveInFlight) {
+      saveQueued = true;
+      return;
+    }
+    saveInFlight = true;
     void persistence.save(state).then((result) => {
+      saveInFlight = false;
+      if (saveQueued) {
+        saveQueued = false;
+        persistNow();
+      }
       if (result.ok) {
         syncSaveStatus(null);
       } else {
