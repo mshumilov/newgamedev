@@ -2,11 +2,16 @@
 
 Источник правды по маршрутам в репозитории: [`saveStubPlugin.ts`](../../saveStubPlugin.ts). Целевой деплой — отдельный процесс с теми же путями под префиксом клиента (`VITE_GAME_SAVE_API_BASE`), см. [ADR-0001](../adr/0001-extract-game-save-api.md).
 
+## Формат ошибок
+
+Все ответы с телом JSON об ошибке используют объект **`{ "error": string }`**. Текст `error` для dev stub зафиксирован в коде плагина — при смене формулировок обновляйте этот документ и тесты.
+
 ## Health (liveness)
 
 | Метод | Путь | Ответ |
 |--------|------|--------|
 | `GET` | `/health` | `200`, JSON: `{ "status": "ok", "service": "game-saves-dev-stub" }` |
+| не `GET` | `/health` | `405`, JSON: `{ "error": "method not allowed" }` |
 
 Без обращения к БД — пригодно для Docker `HEALTHCHECK` и балансировщиков. В отдельном сервисе имя `service` может отличаться.
 
@@ -16,7 +21,15 @@
 |--------|------|------|--------|
 | `POST` | `/api/auth/dev-session` | `{ "playerId": string }` | `200` `{ "token": string, "playerId": string }` |
 
-Ошибки: `400` при невалидном JSON или `playerId`; `405` если не POST.
+Ошибки (тело `{ "error": string }`):
+
+| Код | Условие | `error` |
+|-----|---------|---------|
+| `400` | не удалось прочитать тело | `could not read body` |
+| `400` | невалидный JSON | `invalid JSON body` |
+| `400` | JSON не объект | `expected JSON object` |
+| `400` | `playerId` пустой или не строка | `playerId must be a non-empty string` |
+| `405` | не POST | `method not allowed` |
 
 **Прод:** этот маршрут — dev-only; в ADR зафиксирована замена на поток входа игрока.
 
@@ -28,11 +41,26 @@
 
 | Метод | Успех | Ошибки |
 |--------|--------|--------|
-| `GET` | `200` — тело `GameSaveDocument` | `401` нет/невалидный токен; `404` нет сейва; `500` битые данные в хранилище |
-| `PUT` | `200` — сохранённый документ | `400` невалидный JSON или документ; `401`; `403` `playerId` в теле ≠ сессии; `405` |
-| `DELETE` | `204` | `401`; `405` |
+| `GET` | `200` — тело `GameSaveDocument` | см. таблицу ниже |
+| `PUT` | `200` — сохранённый документ | см. таблицу ниже |
+| `DELETE` | `204` без тела | см. таблицу ниже |
+| иное | — | `405` `{ "error": "method not allowed" }` |
 
-Формат `GameSaveDocument`: `schemaVersion`, `playerId`, `slotId`, `state` — валидация как в [`src/gameTypes.ts`](../../src/gameTypes.ts).
+Детализация ошибок по коду:
+
+| Код | Условие | `error` |
+|-----|---------|---------|
+| `401` | нет заголовка `Authorization: Bearer …` | `missing Authorization: Bearer <token> (use POST /api/auth/dev-session)` |
+| `401` | токен не разрешился в `playerId` | `invalid or expired session token` |
+| `404` | GET: нет строки в хранилище | `save not found` |
+| `500` | GET: JSON в БД не парсится | `stored save is not valid JSON` |
+| `500` | GET: JSON не проходит `parseGameSaveDocument` | `stored save failed validation` |
+| `400` | PUT: не удалось прочитать тело | `could not read body` |
+| `400` | PUT: невалидный JSON | `invalid JSON body` |
+| `400` | PUT: документ не проходит парсер | `invalid save document (schemaVersion, playerId, slotId match path, state)` |
+| `403` | PUT: `playerId` в теле ≠ сессии | `document playerId does not match authenticated session` |
+
+Формат **`GameSaveDocument`**: обязательно `schemaVersion === 2` (константа `SCHEMA_VERSION` в [`src/gameTypes.ts`](../../src/gameTypes.ts)), `playerId`, `slotId` (совпадает с `:slotId` в пути), `state` — валидация как в `parseGameSaveDocument` / `parseGameStateSnapshot`.
 
 ## Клиент (Vite, build-time)
 
@@ -45,6 +73,17 @@
 ## Сервер (целевой отдельный процесс, не Vite)
 
 См. таблицу в [ADR-0001](../adr/0001-extract-game-save-api.md): `DATABASE_URL`, `PORT`, CORS, секреты сессий. Префикс `VITE_*` на сервере не используется.
+
+## Персистентность и миграции (текущий dev, SQLite)
+
+Таблицы и ключи соответствуют SQL-миграциям в [`db/migrations/`](../../db/migrations/):
+
+| Таблица | Назначение | Ключ / поля |
+|---------|------------|-------------|
+| `game_saves` | JSON сейва | PK `(player_id, slot_id)`; `payload_json`, `updated_at` |
+| `dev_api_sessions` | opaque токен dev-сессии | PK `token`; `player_id`, `created_at` |
+
+Маппинг на PostgreSQL для прод/стейджа — в [ADR-0001](../adr/0001-extract-game-save-api.md) (типы и политика времени).
 
 ---
 
