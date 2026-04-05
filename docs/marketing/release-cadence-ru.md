@@ -42,6 +42,7 @@
 
 ## 3. Ссылки на артефакты
 
+- Инженерный чеклист перед выкладкой (e2e, версия, smoke): [release-checklist-ru.md](../engineering/release-checklist-ru.md).
 - Родительский эпик и контекст: тикет [NEWAAAAA-55](/NEWAAAAA/issues/NEWAAAAA-55).
 - Клиент показывает нейтральный билд-стамп (версия из `package.json` и короткий git) в prod; в dev — структурированный лог в консоли. Реализация: `src/buildStamp.ts`, `src/dev/devGameObservability.ts` (`logDevBuildContext`). Параметр URL `?buildStamp=console` — только вывод в консоль, без строки в UI; `?buildStamp=off` — скрыть подпись.
 
