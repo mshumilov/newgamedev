@@ -14,9 +14,11 @@
 4. `npm run test:unit`
 5. `npm run build`
 6. `npx playwright install --with-deps chromium`
-7. `npm run test:e2e`
+7. `npm run test:e2e` (в CI: `--reporter=list --reporter=html`)
 
-**Сборка прод-артефакта** (`npm run build`) подставляет версию из `package.json` и короткий git SHA на момент сборки (`vite.config.ts`, см. §3). В CI рабочий каталог — checkout того же коммита, что и проверка.
+После шага 5 (успешный `npm run build`) job сохраняет артефакт **`dist/`** с именем `dist-<полный github.sha>-<github.run_id>`. После e2e — HTML-отчёт Playwright в артефакте **`playwright-report/`** с именем `playwright-report-<sha>-<run_id>` (отчёт загружается и при падении e2e, `if: always()`).
+
+**Сборка прод-артефакта** (`npm run build`) подставляет версию из `package.json` и короткий git SHA на момент сборки (`vite.config.ts`, см. §3). В CI рабочий каталог — checkout того же коммита, что и проверка; привязка к конкретному прогону GitHub Actions — по паре **sha + `run_id`** в имени артефакта.
 
 ### 1.2. Локально
 
@@ -51,9 +53,9 @@ Playwright: `playwright.config.ts`, спеки в `tests/e2e/`.
 - **UI / packaging:** строка под игрой в prod: `Сборка: v<version> · <git short>` (`src/buildStamp.ts`, монтирование из `game.ts`); параметры URL `?buildStamp=console` / `?buildStamp=off` — [release-cadence-ru.md §3](../marketing/release-cadence-ru.md).
 - **Маркетинг (§2.1 release-cadence):** зафиксировать **тег/версию**, **где доступно** (URL), **UTC** признания сборки годной; сверять с тем, что видно в билд-стампе на проде после деплоя.
 
-## 3.1. Следующий шаг по автоматизации (вне этого чеклиста)
+## 3.1. Артефакты CI и трассировка run
 
-Опционально для зрелости процесса: в CI сохранять артефакт `dist/` и/или отчёт Playwright, привязку к `github.run_id` — [NEWAAAAA-84](/NEWAAAAA/issues/NEWAAAAA-84) (дочерняя к [NEWAAAAA-83](/NEWAAAAA/issues/NEWAAAAA-83)).
+В job `verify` артефакты именуются с **`github.sha`** и **`github.run_id`** (см. §1.1). Исходная постановка: [NEWAAAAA-84](/NEWAAAAA/issues/NEWAAAAA-84) (дочерняя к [NEWAAAAA-83](/NEWAAAAA/issues/NEWAAAAA-83)).
 
 ## 4. Smoke после деплоя (ручной минимум)
 
