@@ -41,18 +41,35 @@ function initialState(): GameState {
 export function mountGame(container: HTMLElement): void {
   const persistence = createGamePersistence();
 
+  if (!document.getElementById("game-start-menu-a11y")) {
+    const a11yStyle = document.createElement("style");
+    a11yStyle.id = "game-start-menu-a11y";
+    a11yStyle.textContent = `
+#start-menu button:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+`;
+    document.head.append(a11yStyle);
+  }
+
   container.replaceChildren();
   const wrap = document.createElement("div");
   wrap.style.fontFamily = "system-ui, sans-serif";
   wrap.style.maxWidth = `${W}px`;
 
-  const menu = document.createElement("div");
+  const menu = document.createElement("section");
+  menu.id = "start-menu";
+  menu.setAttribute("aria-labelledby", "start-menu-title");
+  menu.setAttribute("aria-describedby", "start-menu-hint");
+  menu.setAttribute("aria-busy", "true");
   menu.style.padding = "16px 0";
   menu.style.display = "flex";
   menu.style.flexDirection = "column";
   menu.style.gap = "12px";
 
   const title = document.createElement("h1");
+  title.id = "start-menu-title";
   title.textContent = t("gameTitle");
   title.style.margin = "0";
   title.style.fontSize = "1.25rem";
@@ -60,6 +77,8 @@ export function mountGame(container: HTMLElement): void {
   title.style.color = "#0f172a";
 
   const hint = document.createElement("p");
+  hint.id = "start-menu-hint";
+  hint.setAttribute("aria-live", "polite");
   hint.style.margin = "0";
   hint.style.fontSize = "14px";
   hint.style.color = "#64748b";
@@ -137,10 +156,21 @@ export function mountGame(container: HTMLElement): void {
     }
   };
 
-  void persistence.load().then(setMenuForSaved).catch(() => {
-    setMenuForSaved(null);
-    hint.textContent = t("loadFailedHint");
-  });
+  const finishMenuLoad = (): void => {
+    menu.setAttribute("aria-busy", "false");
+  };
+
+  void persistence
+    .load()
+    .then((saved) => {
+      setMenuForSaved(saved);
+      finishMenuLoad();
+    })
+    .catch(() => {
+      setMenuForSaved(null);
+      hint.textContent = t("loadFailedHint");
+      finishMenuLoad();
+    });
 
   const persistNow = (): void => {
     void persistence.save(state);
